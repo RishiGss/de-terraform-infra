@@ -1,0 +1,4 @@
+name: organizations/725953933940/policies/compute.vmExternalIpAccess
+spec:
+  rules:
+  - denyAll: true

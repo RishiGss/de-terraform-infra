@@ -1,0 +1,4 @@
+name: organizations/725953933940/policies/compute.skipDefaultNetworkCreation
+spec:
+  rules:
+  - enforce: true
