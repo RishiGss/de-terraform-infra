@@ -27,6 +27,10 @@ output "bq_datasets" {
   value = { for k, v in module.bq_datasets : k => v.bq_dataset_output }
 }
 
+output "networking" {
+  value = module.networking.vpc_network_output
+}
+
 output "dataproc_runtime_sa_output" {
   value = {
     id     = google_service_account.dataproc_runtime_sa.id

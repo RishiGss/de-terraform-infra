@@ -54,6 +54,17 @@ module "bq_datasets" {
   project       = var.dev_project
 }
 
+# create VPC network and subnets
+module "networking" {
+  source = "../../modules/networking"
+
+  project     = var.dev_project
+  region      = var.region
+  vpc_name    = "dev-vpc"
+  subnet_name = "dev-subnet-asia-south1"
+  subnet_cidr = "10.10.0.0/24"
+}
+
 # resources
 
 # --------------------------------------------------
@@ -72,9 +83,9 @@ resource "google_service_account" "dataproc_runtime_sa" {
 # assign project level roles to the Dataproc runtime service account
 resource "google_project_iam_member" "dataproc_sa_project_iam" {
   for_each = toset([
-    "roles/dataproc.worker",
-    "roles/bigquery.dataEditor",
-    "roles/bigquery.jobUser"
+    "roles/dataproc.serverlessNode", # run serverless batches # add logging & monitoring permissions for Dataproc Serverless jobs
+    "roles/dataproc.worker",         # # TODO: remove after transition to serverless; Execute Dataproc clusters jobs (has logging & monitoring permissions)
+    "roles/bigquery.jobUser"         # execute BigQuery jobs
   ])
 
   project = var.dev_project
@@ -89,6 +100,16 @@ resource "google_storage_bucket_iam_member" "dataproc_sa_bucket_iam" {
   bucket = each.value # read attribute from local.datalake_buckets
   role   = "roles/storage.objectAdmin"
   member = google_service_account.dataproc_runtime_sa.member # implicit dependency
+}
+
+# assign dataset level roles to the Dataproc runtime service account
+resource "google_bigquery_dataset_iam_member" "dataproc_sa_bq_iam" {
+  for_each = module.bq_datasets
+
+  project    = var.dev_project
+  dataset_id = each.key
+  role       = "roles/bigquery.dataEditor"
+  member     = google_service_account.dataproc_runtime_sa.member # implicit dependency
 }
 
 # allow the admin user to impersonate the Dataproc runtime service account
