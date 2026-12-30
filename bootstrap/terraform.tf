@@ -6,4 +6,9 @@ terraform {
       version = "~> 7.39.0"
     }
   }
+
+  backend "gcs" {
+    bucket = "learning-dataeng-dev-tfstate-bucket"
+    prefix = "bootstrap"
+  }
 }

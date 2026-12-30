@@ -11,15 +11,35 @@ resource "google_service_account" "dev_terraform_service_account" {
 resource "google_project_iam_member" "dev_tf_sa_iam_member" {
 
   for_each = toset([
-    "roles/storage.admin",
-    "roles/bigquery.admin",
-    "roles/iam.serviceAccountAdmin",
-    "roles/resourcemanager.projectIamAdmin"
+    "roles/storage.admin",                   # To manage GCS buckets and objects
+    "roles/bigquery.admin",                  # To manage BigQuery datasets, tables, and jobs
+    "roles/iam.serviceAccountAdmin",         # To manage service accounts and their keys
+    "roles/resourcemanager.projectIamAdmin", # To manage IAM policies for the project
+    "roles/compute.networkAdmin",            # To manage VPC networks, subnets, and firewall rules
+    "roles/compute.securityAdmin"            # To manage security policies and firewall rules
   ])
 
   project = var.dev_project
   member  = "serviceAccount:${google_service_account.dev_terraform_service_account.email}"
   role    = each.value
+}
+
+# API services to enable for the dev project
+resource "google_project_service" "dev_api_services" {
+  for_each = toset([
+    "bigquery.googleapis.com",
+    "compute.googleapis.com",
+    "dataproc.googleapis.com",
+    "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "logging.googleapis.com",
+    "monitoring.googleapis.com",
+    "storage.googleapis.com"
+  ])
+
+  project            = var.dev_project
+  service            = each.value
+  disable_on_destroy = false # Prevents accidental disabling of critical APIs when destroying the Terraform state
 }
 
 # IAM role for the admin user to impersonate the service account
