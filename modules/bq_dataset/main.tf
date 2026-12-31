@@ -11,7 +11,10 @@ resource "google_bigquery_dataset" "bq_datasets" {
   location      = var.region
   project       = var.project
 
-  # No delete-protection here (unlike the state bucket)
-  # bronze/silver/gold are working data zones expected to be torn down and rebuilt often (dbt schema iteration, SCD-2 redos, Gate drills); 
-  # protecting them would block the very apply->destroy->apply cycle this module needs to support.
+  # Deletion policy for the dataset.access
+  # PREVENT: Blocks dataset deletion regardless of contents.
+  # DELETE + true: Deletes the dataset along with its tables and views.
+  # DELETE + false: Deletes only if the dataset is empty.
+  deletion_policy            = var.prevent_destroy ? "PREVENT" : "DELETE"
+  delete_contents_on_destroy = !var.prevent_destroy # bool
 }

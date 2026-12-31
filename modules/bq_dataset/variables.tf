@@ -28,3 +28,9 @@ variable "project" {
   description = "The GCP project ID where the BigQuery dataset will be created"
   type        = string
 }
+
+variable "prevent_destroy" {
+  description = "Boolean flag to prevent the BigQuery dataset from being destroyed"
+  type        = bool
+  default     = true # PREVENT: Safeguard against accidental deletion of the dataset.
+}
