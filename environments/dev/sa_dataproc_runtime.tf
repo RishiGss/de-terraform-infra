@@ -15,7 +15,7 @@ resource "google_service_account" "dataproc_runtime_sa" {
 # assign project level roles to the Dataproc runtime service account
 resource "google_project_iam_member" "dataproc_sa_project_iam" {
   for_each = toset([
-    "roles/dataproc.serverlessNode", # run serverless batches # add logging & monitoring permissions for Dataproc Serverless jobs
+    "roles/dataproc.serverlessNode", # run serverless batches # TODO: add logging & monitoring permissions for Dataproc Serverless jobs after removing Dataproc worker role.
     "roles/dataproc.worker",         # # TODO: remove after transition to serverless; Execute Dataproc clusters jobs (has logging & monitoring permissions)
     "roles/bigquery.jobUser"         # execute BigQuery jobs
   ])

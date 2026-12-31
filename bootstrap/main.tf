@@ -11,12 +11,12 @@ resource "google_service_account" "dev_terraform_service_account" {
 resource "google_project_iam_member" "dev_tf_sa_iam_member" {
 
   for_each = toset([
-    "roles/storage.admin",                   # To manage GCS buckets and objects
-    "roles/bigquery.admin",                  # To manage BigQuery datasets, tables, and jobs
-    "roles/iam.serviceAccountAdmin",         # To manage service accounts and their keys
-    "roles/resourcemanager.projectIamAdmin", # To manage IAM policies for the project
-    "roles/compute.networkAdmin",            # To manage VPC networks, subnets, and firewall rules
-    "roles/compute.securityAdmin"            # To manage security policies and firewall rules
+    "roles/storage.admin",                   # Manage GCS buckets and objects
+    "roles/bigquery.admin",                  # Manage BigQuery resources and jobs
+    "roles/iam.serviceAccountAdmin",         # Manage service accounts (not keys)
+    "roles/resourcemanager.projectIamAdmin", # Manage project-level IAM policies
+    "roles/compute.networkAdmin",            # Manage VPC networks, subnets and routes
+    "roles/compute.securityAdmin"            # Manage firewall rules and security policies
   ])
 
   project = var.dev_project
@@ -55,15 +55,18 @@ resource "google_storage_bucket" "dev_terraform_state_bucket" {
   location                    = var.region
   project                     = var.dev_project
   storage_class               = "STANDARD"
-  deletion_policy             = "PREVENT"  # GCP-side enforcement to prevent accidental deletion of the bucket
+  deletion_policy             = "PREVENT"  # Terraform-side enforcement to prevent accidental deletion of the bucket
   public_access_prevention    = "enforced" # GCP-side enforcement to prevent public access to the bucket
   uniform_bucket_level_access = true
   versioning {
     enabled = true
   }
   labels = {
-    environment = "dev",
-    type        = "terraform-state"
+    env          = "dev",
+    system       = "platform",
+    purpose      = "terraform-state"
+    "managed-by" = "terraform",
+    owner        = "rishi"
   }
   lifecycle {
     prevent_destroy = true # Terraform-side enforcement to prevent accidental deletion of the bucket

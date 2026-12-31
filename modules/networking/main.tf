@@ -24,6 +24,6 @@ resource "google_compute_firewall" "allow_internal" {
   source_ranges      = [var.subnet_cidr] # allows traffic from the subnet's CIDR range
   destination_ranges = [var.subnet_cidr] # allows traffic to the subnet's CIDR range
   allow {
-    protocol = "tcp"
+    protocol = "all"
   }
 }

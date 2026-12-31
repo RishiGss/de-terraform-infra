@@ -11,7 +11,7 @@ Everything in `environments/` assumes two things already exist:
 
 Neither of those can be created by the config that depends on them — you cannot store state in a bucket that doesn't exist yet, and you cannot impersonate a service account that hasn't been created yet.
 
-So this folder creates exactly those two things, once, using **local state** and **your own user identity** (via ADC) — not the provisioner SA, because the SA doesn't exist until this config creates it.
+So this folder creates exactly those two things, once, using **local state** initially and **your own user identity** (via ADC) — not the provisioner SA, because the SA doesn't exist until this config creates it.
 
 ## What lives here
 
@@ -30,7 +30,7 @@ If you find yourself adding an ongoing, frequently-changed resource to this fold
 ## How to run this
 
 1. Confirm you're authenticated as your own user (`gcloud auth application-default login` should already be set from Day 1).
-2. `terraform init` — local state, no backend block, this is deliberate.
+2. `terraform init` — local state, no backend block, this is deliberate for the first run before state bucket is provisioned. Then follow the steps listed [here](#Move-the-state-to-remote-backend) to change the backend to remote.
 3. `terraform plan` — confirm the exact resource count before proceeding. Any surprise here means stop and investigate, not apply.
 4. `terraform apply` — this runs as your user identity. This is the one and only place in the whole repo where that's correct instead of a mistake.
 5. Verify impersonation works:
@@ -47,5 +47,14 @@ If you're re-running this against `dev` because something broke, stop and figure
 
 ## State
 
-This folder's `terraform.tfstate` is local and **gitignored**. It is not backed up to GCS, deliberately — bootstrapping the backend is the one job this config exists to do, so it can't depend on the backend
+This folder's `terraform.tfstate` is local initially and **gitignored**. It is not backed up to GCS, deliberately — bootstrapping the backend is the one job this config exists to do, so it can't depend on the backend
 it's creating. Treat this state file as precious: if you lose it, recovery means `terraform import`-ing the SA and bucket back into a fresh state, not a quick fix.
+
+## Move the state to remote backend
+
+A bucket can't hold state before it exists. So the order is always: create the bucket with local state, then move the state into it.
+
+1. Now that the bucket exists, add the backend to `bootstrap/terraform.tf`, inside the `terraform { }` block
+2. Move the state with `terraform init -migrate-state`.
+3. Check if anything got changed - `terraform plan` → No changes expected.
+4. Check the state in the bucket `gcloud storage ls gs://learning-dataeng-dev-tfstate-bucket/bootstrap/`
