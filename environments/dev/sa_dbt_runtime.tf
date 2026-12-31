@@ -30,6 +30,7 @@ resource "google_bigquery_dataset_iam_member" "dbt_sa_bq_iam" {
   dataset_id = each.key
   role       = each.value
   member     = google_service_account.dbt_runtime_sa.member # implicit dependency
+  depends_on = [module.bq_datasets] # explicit dependency to ensure datasets are created before assigning IAM roles 
 }
 
 # allow the admin user to impersonate the dbt runtime service account
