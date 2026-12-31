@@ -1,6 +1,7 @@
-# --------------------------------------------------
+# --------------------------------------------------------------------
 # Dataproc runtime service account and its IAM roles
-# --------------------------------------------------
+# Runs the Spark jobs and reads/writes the data
+# --------------------------------------------------------------------
 
 # create Dataproc runtime service account
 resource "google_service_account" "dataproc_runtime_sa" {
@@ -24,12 +25,26 @@ resource "google_project_iam_member" "dataproc_sa_project_iam" {
   member  = google_service_account.dataproc_runtime_sa.member # implicit dependency
 }
 
-# assign bucket level roles to the Dataproc runtime service account
-resource "google_storage_bucket_iam_member" "dataproc_sa_bucket_iam" {
+# assign bucket level roles to the Dataproc runtime service account for the datalake buckets
+resource "google_storage_bucket_iam_member" "dataproc_sa_datalake_bucket_iam" {
   for_each = local.datalake_buckets
 
   bucket = each.value # read attribute from local.datalake_buckets
   role   = "roles/storage.objectAdmin"
+  member = google_service_account.dataproc_runtime_sa.member # implicit dependency
+}
+
+# assign bucket level roles to the Dataproc runtime service account for supporting buckets
+resource "google_storage_bucket_iam_member" "dataproc_sa_supporting_buckets_iam" {
+  for_each = {
+    code          = "roles/storage.objectViewer" # read-only access to code bucket
+    dead-letter   = "roles/storage.objectUser"
+    spark-staging = "roles/storage.objectUser"
+    spark-temp    = "roles/storage.objectUser"
+  }
+
+  bucket = local.bucket_names[each.key] # read attribute from local.bucket_names
+  role   = each.value
   member = google_service_account.dataproc_runtime_sa.member # implicit dependency
 }
 

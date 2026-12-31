@@ -1,6 +1,7 @@
-# --------------------------------------------------
+# ---------------------------------------------------------------------
 # Airflow Orchestrator SA and its IAM roles
-# --------------------------------------------------
+# Only starts the jobs, no access to the data
+# ---------------------------------------------------------------------
 
 # create Airflow orchestrator service account
 resource "google_service_account" "airflow_orchestrator_sa" {

@@ -48,6 +48,7 @@ locals {
 
   }
 
+  # Map of bucket names for easy reference
   bucket_names = {
     for k, m in module.gcs_buckets : k => m.gcs_bucket_output.name # read attribute from child module output
   }

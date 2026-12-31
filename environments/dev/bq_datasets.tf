@@ -5,12 +5,14 @@ module "bq_datasets" {
   for_each = toset([
     "bronze",
     "silver",
-    "gold"
+    "gold",
+    "data_quality"
   ])
 
-  dataset_id    = each.value
-  description   = "${each.value} dataset in ${var.dev_project}"
-  friendly_name = each.value
-  region        = var.region
-  project       = var.dev_project
+  dataset_id      = each.value
+  description     = "${each.value} dataset in ${var.dev_project}"
+  friendly_name   = each.value
+  region          = var.region
+  project         = var.dev_project
+  prevent_destroy = false # dev can be torn down
 }
