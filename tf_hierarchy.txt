@@ -37,3 +37,52 @@ infra/
     ├── main.tf              # the one-time chicken-and-egg resources:
     │                        #   tf-provisioner-sa itself, the state buckets
     └── README.md            # explains why this exists outside environments/
+./
+├── README.md
+├── bootstrap/
+│   ├── README.md
+│   ├── main.tf
+│   ├── outputs.tf
+│   ├── providers.tf
+│   ├── terraform.tf
+│   ├── terraform.tfstate
+│   ├── terraform.tfvars
+│   └── variables.tf
+├── environments/
+│   ├── dev/
+│   │   ├── bq_datasets.tf
+│   │   ├── gcs_buckets.tf
+│   │   ├── network.tf
+│   │   ├── outputs.tf
+│   │   ├── providers.tf
+│   │   ├── sa_airflow_orchestrator.tf
+│   │   ├── sa_dataproc_runtime.tf
+│   │   ├── terraform.tf
+│   │   ├── terraform.tfvars
+│   │   ├── tfplan
+│   │   └── variables.tf
+│   └── prd/
+├── modules/
+│   ├── bq_dataset/
+│   │   ├── main.tf
+│   │   ├── outputs.tf
+│   │   └── variables.tf
+│   ├── dataproc/
+│   ├── gcs_bucket/
+│   │   ├── main.tf
+│   │   ├── outputs.tf
+│   │   └── variables.tf
+│   ├── networking/
+│   │   ├── main.tf
+│   │   ├── outputs.tf
+│   │   └── variables.tf
+│   ├── pubsub/
+│   └── service_account/
+├── org-policies/
+│   ├── compute.skipDefaultNetworkCreation.yaml
+│   ├── compute.vmExternalIpAccess.yaml
+│   ├── resource-locations.yaml
+│   └── storage.publicAccessPrevention.yaml
+└── tf_hierarchy.txt
+
+13 directories, 34 files

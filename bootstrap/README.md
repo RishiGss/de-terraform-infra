@@ -49,3 +49,12 @@ If you're re-running this against `dev` because something broke, stop and figure
 
 This folder's `terraform.tfstate` is local and **gitignored**. It is not backed up to GCS, deliberately — bootstrapping the backend is the one job this config exists to do, so it can't depend on the backend
 it's creating. Treat this state file as precious: if you lose it, recovery means `terraform import`-ing the SA and bucket back into a fresh state, not a quick fix.
+
+## Move the state to remote backend
+
+A bucket can't hold state before it exists. So the order is always: create the bucket with local state, then move the state into it.
+
+1. Now that the bucket exists, add the backend to `bootstrap/terraform.tf`, inside the `terraform { }` block
+2. Move the state with `terraform init -migrate-state`.
+3. Check if anything got changed - `terraform plan` → No changes expected.
+4. Check the state in the bucket `gcloud storage ls gs://learning-dataeng-dev-tfstate-bucket/bootstrap/`
