@@ -4,7 +4,9 @@ provider "google" {
   region                      = var.region
   impersonate_service_account = local.dev_tf_provisioner_sa_email
   default_labels = {
-    environment = "dev"
+    env          = "dev",
+    "managed-by" = "terraform",
+    owner        = "rishi"
   }
   add_terraform_attribution_label = true
 }

@@ -1,11 +1,52 @@
 locals {
   dev_tf_provisioner_sa_email = "${var.dev_tf_service_account_id}@${var.dev_project}.iam.gserviceaccount.com"
 
-  # GCS Buckets and its purpose
+  # GCS bucket labels and other properties
   dev_gcs_buckets = {
-    raw          = "datalake"
-    curated      = "datalake"
-    airflow-logs = "airflow-logs"
+    raw = {
+      labels                           = { purpose = "datalake", system = "lakehouse" },
+      versioning_enabled               = true,
+      noncurrent_object_retention_days = 30
+    }
+
+    curated = {
+      labels                           = { purpose = "datalake", system = "lakehouse" },
+      versioning_enabled               = true,
+      noncurrent_object_retention_days = 30
+    }
+
+    airflow-logs = {
+      labels                        = { purpose = "airflow-logs", system = "platform" },
+      versioning_enabled            = false,
+      current_object_retention_days = 60
+    }
+
+    code = {
+      labels             = { purpose = "code", system = "platform" },
+      versioning_enabled = false,
+      soft_delete_days   = 0
+    }
+
+    dead-letter = {
+      labels                           = { purpose = "dead-letter", system = "platform" },
+      versioning_enabled               = true,
+      noncurrent_object_retention_days = 30
+    }
+
+    spark-staging = {
+      labels                        = { purpose = "spark-staging", system = "platform" },
+      versioning_enabled            = false,
+      current_object_retention_days = 30,
+      soft_delete_days              = 0
+    }
+
+    spark-temp = {
+      labels                        = { purpose = "spark-temp", system = "platform" },
+      versioning_enabled            = false,
+      current_object_retention_days = 30,
+      soft_delete_days              = 0
+    }
+
   }
 
   bucket_names = {
@@ -32,9 +73,12 @@ module "gcs_buckets" {
   project       = var.dev_project
   storage_class = "STANDARD"
 
-  labels = {
-    purpose = each.value
-  }
+  labels = each.value.labels
+
+  versioning_enabled               = each.value.versioning_enabled
+  noncurrent_object_retention_days = try(each.value.noncurrent_object_retention_days, null)
+  current_object_retention_days    = try(each.value.current_object_retention_days, null)
+  soft_delete_days                 = try(each.value.soft_delete_days, 7)
 }
 
 # create BQ datasets
