@@ -16,7 +16,8 @@ resource "google_project_iam_member" "dev_tf_sa_iam_member" {
     "roles/iam.serviceAccountAdmin",         # Manage service accounts (not keys)
     "roles/resourcemanager.projectIamAdmin", # Manage project-level IAM policies
     "roles/compute.networkAdmin",            # Manage VPC networks, subnets and routes
-    "roles/compute.securityAdmin"            # Manage firewall rules and security policies
+    "roles/compute.securityAdmin",           # Manage firewall rules and security policies
+    "roles/pubsub.admin"                     # Manage Pub/Sub topics and subscriptions
   ])
 
   project = var.dev_project
