@@ -1,0 +1,11 @@
+name: ci
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: RishiGss/ci-workflows/.github/workflows/ci.yml@main
