@@ -50,7 +50,7 @@ resource "google_storage_bucket_iam_member" "dataproc_sa_supporting_buckets_iam"
 
 # assign dataset level roles to the Dataproc runtime service account
 resource "google_bigquery_dataset_iam_member" "dataproc_sa_bq_iam" {
-  for_each = module.bq_datasets
+  for_each = module.bq_datasets # implicit dependency
 
   project    = var.dev_project
   dataset_id = each.key
