@@ -7,5 +7,9 @@
 *.tfplan
 *tfplan*
 
+# Ignore Terraform variable files that are likely to contain sensitive data
+*.tfvars
+!*.tfvars.example
+
 # Ignore OS/metadata files
 *:Zone.Identifier
