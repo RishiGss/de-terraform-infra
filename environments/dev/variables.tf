@@ -28,3 +28,8 @@ variable "airflow_orchestrator_sa_id" {
   description = "The ID of the service account that Airflow Orchestrator will use to submit Dataproc jobs"
   type        = string
 }
+
+variable "dbt_runtime_sa_id" {
+  description = "The ID of the service account that dbt will use at runtime"
+  type        = string
+}

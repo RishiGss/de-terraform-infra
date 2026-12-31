@@ -37,6 +37,7 @@ If you find yourself adding an ongoing, frequently-changed resource to this fold
    `gcloud auth print-access-token --impersonate-service-account=<sa-email>`
 6. Confirm no JSON key was ever created:
    `find ~ -iname "*tf-provisioner*"` should show nothing but this folder's own state file.
+**Note:** Commit `.terraform.lock.hcl` to Git. It records the selected provider versions and checksums so other machines use the same provider versions. Do not add it to `.gitignore`.
 
 ## Should you run this again?
 
