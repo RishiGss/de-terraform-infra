@@ -33,3 +33,9 @@ variable "dbt_runtime_sa_id" {
   description = "The ID of the service account that dbt will use at runtime"
   type        = string
 }
+
+variable "bq_table_deletion_policy" {
+  description = "Determines if Terraform will be prevented from destroying the resource - PREVENT or DELETE"
+  type        = string
+  default     = "DELETE" # DELETE for dev except data_quality tables
+}

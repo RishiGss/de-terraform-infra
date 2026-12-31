@@ -1,0 +1,42 @@
+[
+  {
+    "name": "run_id",
+    "type": "STRING",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "run_date",
+    "type": "DATE",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "target_table",
+    "type": "STRING",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "rows_read",
+    "type": "INTEGER",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "rows_written",
+    "type": "INTEGER",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "rows_rejected",
+    "type": "INTEGER",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "rows_duplicate",
+    "type": "INTEGER",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "loaded_at",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED"
+  }
+]
