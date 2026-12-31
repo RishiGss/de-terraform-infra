@@ -30,3 +30,27 @@ variable "labels" {
   type        = map(string)
   default     = {}
 }
+
+variable "versioning_enabled" {
+  description = "Whether to enable versioning for the GCS bucket"
+  type        = bool
+  default     = false
+}
+
+variable "soft_delete_days" {
+  description = "The number of days to retain soft-deleted objects in the GCS bucket"
+  type        = number
+  default     = 7
+}
+
+variable "noncurrent_object_retention_days" {
+  description = "The number of days after which noncurrent versions of objects will be deleted"
+  type        = number
+  default     = null
+}
+
+variable "current_object_retention_days" {
+  description = "The number of days after which current versions of objects will be deleted"
+  type        = number
+  default     = null
+}
