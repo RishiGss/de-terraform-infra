@@ -3,5 +3,9 @@
 *.tfstate
 *.tfstate.*
 
+# Ignore Terraform plan output files
+*.tfplan
+*tfplan*
+
 # Ignore OS/metadata files
 *:Zone.Identifier
