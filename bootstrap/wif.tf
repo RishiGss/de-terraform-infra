@@ -47,7 +47,7 @@ resource "google_iam_workload_identity_pool_provider" "dev_github_provider" {
     "google.subject" = "assertion.sub" # required. Shown in the audit logs
 
     # Repo and environment in one value, such as 123456/dev. A job without an environment
-    # has no such value, so its login fails
+    # doesn't match any permission below, so it can't act as a service account
     "attribute.repo_env" = "assertion.repository_id + '/' + assertion.environment"
   }
 }

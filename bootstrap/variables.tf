@@ -38,3 +38,8 @@ variable "github_infra_repo_id" {
   description = "The numeric ID of the GitHub repo de-terraform-infra"
   type        = string
 }
+
+variable "dev_terraform_planner_sa_id" {
+  description = "The name of the service account that Terraform will use to plan changes in the dev project"
+  type        = string
+}
