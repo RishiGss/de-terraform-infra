@@ -28,14 +28,16 @@ resource "google_project_iam_member" "dev_tf_sa_iam_member" {
 # API services to enable for the dev project
 resource "google_project_service" "dev_api_services" {
   for_each = toset([
-    "bigquery.googleapis.com",
-    "compute.googleapis.com",
-    "dataproc.googleapis.com",
-    "iam.googleapis.com",
-    "iamcredentials.googleapis.com",
-    "logging.googleapis.com",
-    "monitoring.googleapis.com",
-    "storage.googleapis.com"
+    "bigquery.googleapis.com",             # BigQuery datasets, tables and jobs
+    "compute.googleapis.com",              # Compute Engine (VMs, VPC, subnets, firewalls)
+    "dataproc.googleapis.com",             # Dataproc clusters and batches
+    "iam.googleapis.com",                  # Service accounts and IAM policies
+    "iamcredentials.googleapis.com",       # Service account impersonation (short-lived tokens)
+    "logging.googleapis.com",              # Cloud Logging
+    "monitoring.googleapis.com",           # Cloud Monitoring and metrics
+    "storage.googleapis.com",              # Cloud Storage buckets and objects
+    "cloudresourcemanager.googleapis.com", # Project metadata and IAM policies
+    "sts.googleapis.com"                   # Security Token Service and WIF
   ])
 
   project            = var.dev_project

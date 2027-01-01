@@ -28,3 +28,13 @@ variable "dev_terraform_state_bucket_name" {
   description = "The name of the GCS bucket that acts as remote backend to store Terraform state for the dev project"
   type        = string
 }
+
+variable "github_owner_id" {
+  description = "The numeric ID of the GitHub account that owns the repos"
+  type        = string
+}
+
+variable "github_infra_repo_id" {
+  description = "The numeric ID of the GitHub repo de-terraform-infra"
+  type        = string
+}
