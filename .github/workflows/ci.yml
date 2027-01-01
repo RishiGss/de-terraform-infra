@@ -1,11 +1,54 @@
-name: ci
-on:
-  pull_request:
-    branches: [main]
+# =========================
+# CI FOR de-terraform-infra
+# =========================
+# This file only decides WHEN to check and WHICH checks.
+# The checks themselves are in the repo ci-workflows.
+#
+#   What you do                              What runs            Name of the result
+#   push to a feature branch                 quick checks         push / gate
+#   open or update a pull request            all checks           ci / gate   <- must be green to merge
+#     into main
+#   start it by hand on the Actions page     what you choose      workflow_dispatch / gate
+# ==============================================================================
+
+name: ci # the name shown on the Actions page
+
+on: # the triggers. Any one of them starts this workflow
+  push:
+    branches-ignore: [main] # every branch except these. Their code was already checked in the pull request
+
+  pull_request: # when it is opened, and again after every new push to it
+    branches: [main] # the branch that it goes INTO, not the one that it comes from
+
+  workflow_dispatch: # adds the button "Run workflow" to the Actions page
+    inputs:
+      check: # shown as a dropdown list
+        description: Which check to run
+        type: choice
+        options: [all, files, terraform, security]
 
 permissions:
-  contents: read
+  contents: read # may read the code, nothing else
+
+# If you push twice quickly, the first run is outdated. This stops it.
+# Runs with the same group name replace each other: here, same trigger and same branch
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   ci:
+    # github.event_name is the trigger: push, pull_request or workflow_dispatch.
+    # Read as: if it is a pull request then "ci", else the name of the trigger.
+    # The names must differ. Otherwise a quick run without tests could count as
+    # the required "ci / gate" and allow a merge
+    name: ${{ github.event_name == 'pull_request' && 'ci' || github.event_name }}
+
+    # Calls the shared file:  owner / repo / path to the file @ branch
     uses: RishiGss/ci-workflows/.github/workflows/ci.yml@main
+
+    with: # the values for the inputs of the shared file
+      # Read as: what you chose by hand. If nothing: "quick" for a push, else "all"
+      check: ${{ inputs.check || (github.event_name == 'push' && 'quick' || 'all') }}
+      # main leads to prod, so a security finding blocks the merge
+      strict: true
