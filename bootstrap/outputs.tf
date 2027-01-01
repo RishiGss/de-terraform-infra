@@ -14,3 +14,8 @@ output "dev_tf_state_bucket" {
     url       = google_storage_bucket.dev_terraform_state_bucket.url
   }
 }
+
+output "dev_github_wif_provider" {
+  description = "Value for the GitHub variable WIF_PROVIDER"
+  value       = google_iam_workload_identity_pool_provider.dev_github_provider.name
+}
