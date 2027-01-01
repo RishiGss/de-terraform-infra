@@ -1,0 +1,56 @@
+# Tests the login to Google Cloud without a key (WIF). It reads one setting and changes nothing.
+# Start it by hand: Actions -> wif-test -> Run workflow, on the branch main
+name: wif-test
+
+on:
+  workflow_dispatch: # adds the button "Run workflow"
+
+permissions: {} # nothing by default. Each job asks for what it needs
+
+jobs:
+  # Must work: this job belongs to the environment "dev"
+  allowed:
+    runs-on: ubuntu-latest
+    environment: dev # puts "dev" into the token from GitHub, and gives access to the variables of "dev"
+    permissions:
+      id-token: write # may ask GitHub for a token. Without this, no login is possible
+    outputs:
+      provider: ${{ vars.WIF_PROVIDER }} # handed to the second job, which can't read the variables of "dev"
+      account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+    steps:
+      - name: Log in to Google Cloud
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Use the login
+        # Only the service account may read this, so it proves that the login works
+        run: |
+          gcloud auth list --filter=status:ACTIVE --format="value(account)"
+          gcloud storage buckets describe gs://learning-dataeng-dev-tfstate-bucket --format="value(name)"
+
+  # Must be refused: the same repo and the same values, but no environment
+  refused:
+    needs: allowed
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - name: Try to log in
+        id: login
+        continue-on-error: true # the login should fail here. Go on, so that the next step can check it
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ needs.allowed.outputs.provider }}
+          service_account: ${{ needs.allowed.outputs.account }}
+          token_format: access_token # asks for the access right now. Otherwise only the first gcloud command would
+
+      - name: Check that it was refused
+        run: |
+          if [ "${{ steps.login.outcome }}" = "failure" ]; then
+            echo "Good: no login without an environment"
+          else
+            echo "::error::The login worked without an environment"
+            exit 1
+          fi
