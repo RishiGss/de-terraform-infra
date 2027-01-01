@@ -1,15 +1,16 @@
-# =========================
+# ======================================================================================================
 # CI FOR de-terraform-infra
-# =========================
+# ======================================================================================================
 # This file only decides WHEN to check and WHICH checks.
 # The checks themselves are in the repo ci-workflows.
 #
 #   What you do                              What runs            Name of the result
-#   push to a feature branch                 quick checks         push / gate
+#   push to a feature branch                 correct the code,    push / gate
+#                                            then quick checks
 #   open or update a pull request            all checks           ci / gate   <- must be green to merge
 #     into main
 #   start it by hand on the Actions page     what you choose      workflow_dispatch / gate
-# ==============================================================================
+# ======================================================================================================
 
 name: ci # the name shown on the Actions page
 
@@ -38,6 +39,9 @@ concurrency:
 
 jobs:
   ci:
+    permissions:
+      contents: write # lets the job "fix" commit corrections. All other jobs only read
+
     # github.event_name is the trigger: push, pull_request or workflow_dispatch.
     # Read as: if it is a pull request then "ci", else the name of the trigger.
     # The names must differ. Otherwise a quick run without tests could count as
@@ -50,5 +54,7 @@ jobs:
     with: # the values for the inputs of the shared file
       # Read as: what you chose by hand. If nothing: "quick" for a push, else "all"
       check: ${{ inputs.check || (github.event_name == 'push' && 'quick' || 'all') }}
+      # Only for a push to a feature branch. In a pull request CI only checks
+      autofix: ${{ github.event_name == 'push' }}
       # main leads to prod, so a security finding blocks the merge
       strict: true
