@@ -1,0 +1,207 @@
+# ==============================================================================
+# TERRAFORM FOR THE DEV PROJECT
+# ==============================================================================
+#   What you do                    What GitHub does
+#   open or update a pull request  job "plan":   shows what would change. Read-only
+#                                  job "comment": writes that into the pull request
+#   merge it into main             job "apply":  changes the dev project.
+#                                  Stops if something would be deleted
+#   start it by hand               job "apply":  the same. You can allow deletions
+#
+# WHY APPLY ONLY AFTER THE MERGE?
+#   So that main always describes what really exists in dev. If apply ran before the
+#   merge and you then closed the pull request, nobody would know where the changes
+#   in dev came from.
+#
+# HOW IT LOGS IN
+#   Without a key, see bootstrap/wif.tf. The GitHub environment of a job decides which
+#   service account it gets:  dev-plan = planner (reads)    dev = provisioner (changes)
+# ==============================================================================
+
+name: terraform-dev
+
+on:
+  pull_request:
+    branches: [main]
+    # Only if one of these files is changed. Keep this list the same as the one below
+    paths: &files # "&files" gives this list a name, so that it can be used again
+      - environments/dev/**
+      - modules/**
+      - bq_table_schema/**
+      - .github/workflows/terraform-dev.yml
+      - .github/scripts/plan-summary.sh
+  push:
+    branches: [main] # a merge is a push to main
+    paths: *files # the same list again
+  workflow_dispatch: # the button "Run workflow"
+    inputs:
+      allow_delete:
+        description: Allow Terraform to delete or replace resources
+        type: boolean
+        default: false
+
+permissions: {} # nothing by default. Each job asks for what it needs
+
+env: # available in all jobs
+  DIR: environments/dev # the folder in which Terraform runs
+  TF_IN_AUTOMATION: "true" # Terraform leaves out hints that are meant for people at a keyboard
+  TF_INPUT: "false" # never wait for somebody to type an answer
+
+jobs:
+  # ============================================================================
+  # JOB 1: plan. What would change?
+  # ============================================================================
+  plan:
+    # Only for pull requests from this repo. One from a copy of the repo (a fork) is
+    # somebody else's code, and gets no login
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: dev-plan # gives this job the planner, which can only read
+    permissions:
+      contents: read # download the code
+      id-token: write # ask GitHub for the token for the login
+    concurrency: # a new push to the same pull request stops the older plan
+      group: terraform-dev-plan-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    outputs:
+      summary: ${{ steps.summary.outputs.text }} # for the job "comment"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.16.1"
+          terraform_wrapper: false # the wrapper adds text to the output, which the script can't read
+
+      - name: Log in to Google Cloud
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+
+      - name: Plan
+        env:
+          # The value of the variable "admin_email". It isn't in the repo, because the repo is
+          # public. As a secret, GitHub also hides it in the log.
+          # All other values are in environments/dev/dev.auto.tfvars
+          TF_VAR_admin_email: ${{ secrets.ADMIN_EMAIL }}
+          ACCOUNT: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+          # Read the state as this service account. The Google provider gets it through -var below
+          GOOGLE_BACKEND_IMPERSONATE_SERVICE_ACCOUNT: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+        # ${ACCOUNT%%@*}   the part of the email before the "@"
+        # -lock=false      the planner can't write, so it can't set a lock
+        # -out=tfplan      save the plan, so that the next step can read it
+        # > /dev/null      the log is public, so don't show the full plan. Errors are still shown
+        run: |
+          terraform -chdir="$DIR" init
+          terraform -chdir="$DIR" plan -lock=false -out=tfplan \
+            -var "dev_tf_service_account_id=${ACCOUNT%%@*}" > /dev/null
+
+      - name: Write the summary
+        id: summary
+        # GITHUB_STEP_SUMMARY = the page of this run. GITHUB_OUTPUT = the output for the next job.
+        # A text with several lines needs a start and an end mark. Here the mark is END_OF_PLAN
+        run: |
+          text=$(bash .github/scripts/plan-summary.sh "$DIR" tfplan)
+          echo "$text" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "text<<END_OF_PLAN"
+            echo "$text" | head -n 200
+            echo "END_OF_PLAN"
+          } >> "$GITHUB_OUTPUT"
+
+  # ============================================================================
+  # JOB 2: comment. Write the result into the pull request
+  # ============================================================================
+  # A job of its own, because it may write to the pull request. It doesn't download or
+  # run any code from there, so that code can't misuse this right.
+  comment:
+    needs: plan
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Write or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }} # the login for "gh", GitHub's command line tool
+          SUMMARY: ${{ needs.plan.outputs.summary }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        # --edit-last --create-if-none: update our last comment. If there is none, write a new one
+        run: |
+          {
+            echo "### Terraform plan for dev"
+            echo
+            echo "$SUMMARY"
+            echo
+            echo "Commit ${COMMIT:0:7}. Applied to dev after the merge."
+          } > comment.md
+          gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file comment.md --edit-last --create-if-none
+
+  # ============================================================================
+  # JOB 3: apply. Change the dev project
+  # ============================================================================
+  apply:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: dev # gives this job the provisioner. GitHub allows this only for main
+    permissions:
+      contents: read
+      id-token: write
+    concurrency: # only one apply at a time
+      group: terraform-dev-apply
+      cancel-in-progress: false # let a running apply finish. Stopping it halfway would do harm
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Stop if this isn't the newest code
+        # Somebody could re-run an old run on the Actions page. That would bring old code back to dev
+        run: |
+          newest=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$newest" != "$GITHUB_SHA" ]; then
+            echo "::error::main has newer code than this run. Use 'Run workflow' instead"
+            exit 1
+          fi
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.16.1"
+          terraform_wrapper: false
+
+      - name: Log in to Google Cloud
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+
+      - name: Plan
+        # A new plan, because main may contain more than the pull request did.
+        # This time with a lock: nobody else can change dev at the same time
+        env:
+          TF_VAR_admin_email: ${{ secrets.ADMIN_EMAIL }}
+          ACCOUNT: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+          GOOGLE_BACKEND_IMPERSONATE_SERVICE_ACCOUNT: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+        run: |
+          terraform -chdir="$DIR" init
+          terraform -chdir="$DIR" plan -lock-timeout=5m -out=tfplan \
+            -var "dev_tf_service_account_id=${ACCOUNT%%@*}" > /dev/null
+          summary=$(bash .github/scripts/plan-summary.sh "$DIR" tfplan)
+          echo "$summary" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Stop if something would be deleted
+        if: ${{ !inputs.allow_delete }} # skipped if you allowed it by hand
+        # First get the list, then search it. If the list can't be made, the job stops here
+        run: |
+          summary=$(bash .github/scripts/plan-summary.sh "$DIR" tfplan)
+          if grep -E '^- \*\*(DELETE|REPLACE)' <<< "$summary"; then
+            echo "::error::Nothing was changed. If you want this, use 'Run workflow' and tick the box"
+            exit 1
+          fi
+
+      - name: Apply
+        env:
+          GOOGLE_BACKEND_IMPERSONATE_SERVICE_ACCOUNT: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+        # Applies exactly the plan that was checked in the steps before.
+        # The details go into a file, because the log is public. "grep" shows only the result.
+        # Errors are still shown in the log
+        run: |
+          terraform -chdir="$DIR" apply -lock-timeout=5m tfplan > apply.log
+          grep "Apply complete" apply.log | tee -a "$GITHUB_STEP_SUMMARY"
